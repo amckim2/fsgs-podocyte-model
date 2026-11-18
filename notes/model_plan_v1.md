@@ -130,8 +130,8 @@ through only a few points. Report this honestly.
 
 1. Coverage: a depleted site is covered if **at least half** of its in-grid neighbors
    are healthy. The cutoff is a modeling assumption.
-2. **No time loop in v1.** Uncovered sites = predicted sclerotic area. A loop returns
-   in v2 if we add spread.
+2. ~~No time loop in v1.~~ **Revised Nov 17, 2026:** a simple time course was added
+   (see "Revision: time course" below). Uncovered sites = predicted sclerotic area.
 3. No wraparound: edge sites have 3 neighbors, corners 2.
 4. Clustered = one connected, grown patch. Random vs. clustered is the main
    comparison.
@@ -143,6 +143,30 @@ through only a few points. Report this honestly.
 - The 0.5 cutoff, and using a proportion rather than a count.
 - Neighbors can help unlimited depleted sites (ignores the 0.6 budget).
 - Every uncovered site counts as sclerosis; no covered site does.
-- All depletion at once; no further loss; no spread.
+- All depletion at once (one-shot) or evenly over generations (time course); no
+  further loss past the target; no spread; no lag.
 - The two patterns, especially how "clustered" is grown. Any random-vs-clustered
   difference is a model result only.
+
+## Revision: time course (Nov 17, 2026)
+
+Suggested by the TA. Code: `timecourse.py`. Random pattern only for now.
+
+- **Generations are relative simulation steps, not real days.** **[Assume]** Kim
+  gives only a rough timeline, and loss after one injection came as a burst,
+  completed by day 11 (Discussion), so generations can't be mapped to days.
+- **Depletion builds gradually toward the target.** One seed picks every site
+  that will be lost, at the start; each generation removes the next slice, about
+  the same number each time (default 10 generations). **[Assume]** Loss only
+  builds up because podocytes aren't replaced (p. 957). **[Lit]**
+- **Coverage is recalculated each generation** from the current grid, using the
+  same at-least-half rule. Each generation records the depleted, covered, and
+  uncovered (predicted sclerosis) fractions. **[Assume]**
+- **No spread or lag rule yet.** Each generation depends only on the current grid,
+  so the time course is the one-shot model at increasing depletion, and the last
+  generation equals the one-shot result for the same seed. Sclerosis never going
+  down is forced by the rules, not evidence. **[Result]**
+- **Kim's 15%, 31%, and 53% groups are still validation points, not a time
+  series.** They are separate groups of rats, all killed at day 90 (Methods).
+  Compare predicted sclerosis at those depletion levels, not the shape of the
+  curve over generations. **[Lit]**
