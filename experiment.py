@@ -41,12 +41,11 @@ CHOOSERS = {
 }
 
 
-def run_one(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
-    """Return predicted sclerosis for one run: uncovered sites / all sites.
+def build_grid(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
+    """Return a fresh grid with round(fraction * sites) sites depleted.
 
-    Makes a fresh all-healthy grid, depletes round(fraction * sites) sites
-    using the given pattern ("random" or "clustered") and seed, and applies
-    the coverage rule. Raises ValueError for an unknown pattern.
+    Uses the given pattern ("random" or "clustered") and seed, so the same
+    inputs always give the same grid. Raises ValueError for an unknown pattern.
     """
     if pattern not in CHOOSERS:
         raise ValueError(f"unknown pattern {pattern!r}; use one of {list(CHOOSERS)}")
@@ -54,6 +53,16 @@ def run_one(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
     grid = make_grid(n_rows, n_cols)
     sites = CHOOSERS[pattern](grid, fraction, seed)
     deplete_sites(grid, sites)
+    return grid
+
+
+def run_one(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
+    """Return predicted sclerosis for one run: uncovered sites / all sites.
+
+    Builds the depleted grid with build_grid, then applies the coverage rule.
+    Raises ValueError for an unknown pattern.
+    """
+    grid = build_grid(fraction, pattern, seed, n_rows, n_cols)
     return summarize_grid(grid)["fraction_uncovered"]
 
 
