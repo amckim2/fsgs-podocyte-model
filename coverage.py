@@ -3,7 +3,10 @@
 Rule from notes/model_plan_v1.md, section 4 (all Modeling assumptions):
 - A depleted site is COVERED if at least half of its in-grid neighbors
   are healthy, and UNCOVERED otherwise.
-- Uncovered sites are counted as predicted sclerosis.
+- In the one-shot model (the long-run end state) and the v1 time course, uncovered
+  sites are counted as predicted sclerosis. In the lagged time course
+  (timecourse.py), an uncovered site is only "at risk" until it has stayed
+  uncovered for `lag` generations; then it is sclerotic.
 - The cutoff is our reading of Kim et al. (2001, p. 964, Figs. 7-8):
   surviving podocytes covered at most about 1.6x their normal area.
   Kim does not say which podocytes cover a gap; using neighbors is our choice.

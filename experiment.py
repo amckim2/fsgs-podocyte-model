@@ -10,6 +10,9 @@ Design (agreed Nov 22, 2026):
   mean "the same glomerulus" across patterns, so pairing by seed would mean nothing.
 - Each run is one-shot depletion on a fresh 40 x 40 grid. Predicted sclerosis =
   uncovered sites / all sites (coverage rule in coverage.py). [Modeling assumption]
+- This is the LONG-RUN / END-STATE comparison: after its follow-up generations,
+  the lagged time course (timecourse.py) ends with exactly these sclerotic sites,
+  for any lag. [Model result, checked in tests/test_lagged_timecourse.py]
 
 Run from the project folder with:  python experiment.py
 Writes results/comparison_v1_runs.csv and results/comparison_v1_summary.csv.
@@ -20,7 +23,7 @@ import os
 import statistics
 
 from coverage import COVERAGE_CUTOFF
-from depletion import choose_clustered_sites, choose_random_sites, deplete_sites
+from depletion import choose_sites, deplete_sites
 from grid import GRID_COLS, GRID_ROWS, make_grid
 from timecourse import summarize_grid
 
@@ -35,10 +38,6 @@ RUN_COLUMNS = ["depletion_fraction", "pattern", "seed", "predicted_sclerosis",
                "n_rows", "n_cols", "coverage_cutoff"]
 SUMMARY_COLUMNS = ["depletion_fraction", "pattern", "n", "mean", "sd", "min", "max"]
 
-CHOOSERS = {
-    "random": choose_random_sites,
-    "clustered": choose_clustered_sites,
-}
 
 
 def build_grid(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
@@ -47,11 +46,8 @@ def build_grid(fraction, pattern, seed, n_rows=GRID_ROWS, n_cols=GRID_COLS):
     Uses the given pattern ("random" or "clustered") and seed, so the same
     inputs always give the same grid. Raises ValueError for an unknown pattern.
     """
-    if pattern not in CHOOSERS:
-        raise ValueError(f"unknown pattern {pattern!r}; use one of {list(CHOOSERS)}")
-
     grid = make_grid(n_rows, n_cols)
-    sites = CHOOSERS[pattern](grid, fraction, seed)
+    sites = choose_sites(grid, fraction, pattern, seed)
     deplete_sites(grid, sites)
     return grid
 

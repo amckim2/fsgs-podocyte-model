@@ -22,17 +22,39 @@ from matplotlib.patches import Patch
 from coverage import classify_depleted_sites
 from experiment import SUMMARY_PATH, build_grid
 from grid import GRID_COLS, GRID_ROWS
+from timecourse import STATE_AT_RISK, STATE_COVERED, STATE_HEALTHY, STATE_SCLEROTIC
 
 # Number codes for the three display categories.
 HEALTHY_CODE = 0
 COVERED_CODE = 1
 UNCOVERED_CODE = 2
 
+# Three-category view for the ONE-SHOT model (long-run end state), where every
+# uncovered site counts as predicted sclerosis. The lagged time course uses the
+# four TIME_STATE_* categories below instead.
 # Colors and legend labels, in code order (0, 1, 2).
 STATE_COLORS = ["#dcdbd6", "#2a78d6", "#eb6834"]  # light gray, blue, orange
 STATE_LABELS = ["Healthy (has podocyte)",
                 "Depleted, covered by neighbors",
                 "Uncovered (predicted sclerosis)"]
+
+# Four states of the lagged time course (timecourse.py), in code order 0-3.
+TIME_STATE_ORDER = [STATE_HEALTHY, STATE_COVERED, STATE_AT_RISK, STATE_SCLEROTIC]
+TIME_STATE_COLORS = ["#dcdbd6", "#2a78d6", "#eda100", "#a3301a"]
+TIME_STATE_LABELS = ["Healthy (has podocyte)",
+                     "Depleted, covered by neighbors",
+                     "Uncovered, at risk",
+                     "Sclerotic (permanent)"]
+
+# Lines in the time-course plot: (record key, label, style).
+TIME_COURSE_LINES = [
+    ("fraction_depleted", "Depleted",
+     {"color": "#52514e", "linestyle": "-", "marker": "o"}),
+    ("fraction_at_risk", "At risk (uncovered, not yet sclerotic)",
+     {"color": "#eda100", "linestyle": "--", "marker": "^"}),
+    ("fraction_sclerotic", "Sclerotic (predicted sclerosis)",
+     {"color": "#a3301a", "linestyle": "-", "marker": "s"}),
+]
 
 # Line styles for the two depletion patterns in the summary figure.
 PATTERN_STYLES = {
@@ -79,6 +101,66 @@ def plot_grid(ax, grid, title):
     ax.set_title(title, fontsize=11)
     ax.set_xticks([])
     ax.set_yticks([])
+
+
+def time_state_codes(states):
+    """Turn a lagged-time-course state matrix (names) into codes 0-3.
+
+    Order: healthy 0, covered 1, at risk 2, sclerotic 3 (TIME_STATE_ORDER).
+    """
+    code_of = {state: code for code, state in enumerate(TIME_STATE_ORDER)}
+    return [[code_of[state] for state in row] for row in states]
+
+
+def time_state_figure(states, title):
+    """Return a new figure of one 4-state grid snapshot from run_lagged_time_course.
+
+    The caller is responsible for closing the figure (plt.close).
+    """
+    fig, ax = plt.subplots(figsize=(5.5, 6.4))
+    ax.imshow(time_state_codes(states), cmap=ListedColormap(TIME_STATE_COLORS),
+              vmin=0, vmax=3, interpolation="nearest")
+    ax.set_title(title, fontsize=11)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    handles = [Patch(facecolor=color, label=label)
+               for color, label in zip(TIME_STATE_COLORS, TIME_STATE_LABELS)]
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, fontsize=9)
+    fig.tight_layout(rect=(0, 0.1, 1, 0.96))  # leave room for title and legend
+    return fig
+
+
+def time_course_figure(records, n_generations, current_generation):
+    """Return a line plot of depleted, at-risk, and sclerotic fractions per generation.
+
+    records: the "records" list from run_lagged_time_course.
+    Generations after n_generations are the follow-up phase (shaded).
+    A vertical line marks current_generation. Caller closes the figure.
+    """
+    generations = [record["generation"] for record in records]
+    fig, ax = plt.subplots(figsize=(8, 3.8))
+
+    last = generations[-1]
+    if last > n_generations:
+        ax.axvspan(n_generations + 0.5, last + 0.5, color="#e4e3df", zorder=0,
+                   label="Follow-up phase: no new podocyte loss")
+    ax.axvline(current_generation, color="#0b0b0b", linewidth=1, alpha=0.5,
+               label="Selected generation")
+
+    for key, label, style in TIME_COURSE_LINES:
+        ax.plot(generations, [record[key] for record in records], label=label,
+                linewidth=2, markersize=6, **style)
+
+    ax.set_xlabel("Generation (relative simulation step, not days)")
+    ax.set_ylabel("Fraction of all sites")
+    ax.set_xlim(-0.5, last + 0.5)
+    ax.set_ylim(0, max(0.05, max(r["fraction_depleted"] for r in records) * 1.1))
+    ax.grid(alpha=0.3)
+    for side in ["top", "right"]:
+        ax.spines[side].set_visible(False)
+    ax.legend(frameon=False, loc="upper left", fontsize=9)
+    fig.tight_layout()
+    return fig
 
 
 def state_legend_handles():

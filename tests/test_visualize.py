@@ -141,3 +141,49 @@ def test_plot_sclerosis_vs_depletion_writes_png(tmp_path):
     rows = read_summary_csv("results/comparison_v1_summary.csv")
     plot_sclerosis_vs_depletion(rows, str(path))
     assert path.exists() and path.stat().st_size > 0
+
+
+# ---------- four-state time-course drawing ----------
+
+def test_time_state_codes_hand_example():
+    from timecourse import (STATE_AT_RISK, STATE_COVERED, STATE_HEALTHY,
+                            STATE_SCLEROTIC)
+    from visualize import time_state_codes
+    states = [[STATE_HEALTHY, STATE_COVERED],
+              [STATE_AT_RISK, STATE_SCLEROTIC]]
+    assert time_state_codes(states) == [[0, 1], [2, 3]]
+
+
+def test_time_state_codes_unknown_state_raises():
+    from visualize import time_state_codes
+    with pytest.raises(KeyError):
+        time_state_codes([["depleted"]])
+
+
+def test_time_state_figure_one_panel_with_four_legend_entries():
+    import matplotlib.pyplot as plt
+    from timecourse import run_lagged_time_course
+    from visualize import time_state_figure
+    states = run_lagged_time_course(0.31, 0, pattern="clustered")["states"][5]
+    fig = time_state_figure(states, "title")
+    assert len(fig.axes) == 1
+    assert fig.axes[0].get_title() == "title"
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == [
+        "Healthy (has podocyte)", "Depleted, covered by neighbors",
+        "Uncovered, at risk", "Sclerotic (permanent)"]
+    plt.close(fig)
+
+
+def test_time_course_figure_plots_the_record_values():
+    import matplotlib.pyplot as plt
+    from timecourse import run_lagged_time_course
+    from visualize import time_course_figure
+    records = run_lagged_time_course(0.53, 1, pattern="random", lag=3)["records"]
+    fig = time_course_figure(records, n_generations=10, current_generation=4)
+    lines = [line for line in fig.axes[0].get_lines() if len(line.get_xdata()) > 2]
+    assert len(lines) == 3   # depleted, at risk, sclerotic
+    for line, key in zip(lines, ["fraction_depleted", "fraction_at_risk",
+                                 "fraction_sclerotic"]):
+        assert list(line.get_xdata()) == list(range(13))   # 0-10 + 2 follow-ups
+        assert list(line.get_ydata()) == [r[key] for r in records]
+    plt.close(fig)

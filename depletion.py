@@ -81,6 +81,24 @@ def choose_clustered_sites(grid, fraction, seed):
     return patch
 
 
+CHOOSERS = {
+    "random": choose_random_sites,
+    "clustered": choose_clustered_sites,
+}
+
+
+def choose_sites(grid, fraction, pattern, seed):
+    """Return the ordered list of sites to deplete for the given pattern.
+
+    pattern is "random" or "clustered"; raises ValueError for anything else.
+    Shared by the one-shot experiment and the time course, so both always
+    choose sites the same way.
+    """
+    if pattern not in CHOOSERS:
+        raise ValueError(f"unknown pattern {pattern!r}; use one of {list(CHOOSERS)}")
+    return CHOOSERS[pattern](grid, fraction, seed)
+
+
 def add_new_neighbors(grid, site, frontier, seen):
     """Add each neighbor of site that is not yet in seen to frontier and seen.
 

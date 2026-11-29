@@ -32,6 +32,10 @@ Labels: **[Lit]** = Literature-supported (Kim et al. 2001; see `kim2001.md`),
 - Every uncovered site counts as sclerosis, and no covered or healthy site does.
   **[Assume]** (Kim's Fig. 6 is group-level; it does not show that every uncovered
   region scars.)
+- *Update Nov 28:* this describes the one-shot model, which is the **long-run end
+  state**. In the lagged time course an uncovered site is **at risk** until it
+  has stayed uncovered for the lag, and only then **sclerotic** (see "Revision:
+  sclerosis lag" at the end).
 
 ## 3. Inputs
 
@@ -86,9 +90,10 @@ That is the whole model. There are no time steps and no sclerosis probability.
 
 ## 5. Outputs
 
-- **Primary:** predicted sclerotic fraction = uncovered sites / all 1,600 sites.
-  Compare to Kim's proportion of the glomerulus that is sclerotic (Fig. 9).
-  **[Result]**
+- **Primary:** predicted sclerotic fraction = uncovered sites / all 1,600 sites
+  (one-shot, long-run end state; equal to the lagged model's final sclerotic
+  fraction). Compare to Kim's proportion of the glomerulus that is sclerotic
+  (Fig. 9). **[Result]**
 - Also report: covered fraction, and mean ± SD across replicates, for each
   (`d`, pattern).
 - **Saved with every run:** all input parameters and the seed.
@@ -132,6 +137,9 @@ through only a few points. Report this honestly.
    are healthy. The cutoff is a modeling assumption.
 2. ~~No time loop in v1.~~ **Revised Nov 17, 2026:** a simple time course was added
    (see "Revision: time course" below). Uncovered sites = predicted sclerotic area.
+   **Revised Nov 28, 2026:** in the lagged time course, a site is predicted
+   sclerotic only after 2 consecutive uncovered generations (see "Revision:
+   sclerosis lag" below). The one-shot experiment is unchanged.
 3. No wraparound: edge sites have 3 neighbors, corners 2.
 4. Clustered = one connected, grown patch. Random vs. clustered is the main
    comparison.
@@ -142,9 +150,12 @@ through only a few points. Report this honestly.
   grid size 40×40 and its edges.
 - The 0.5 cutoff, and using a proportion rather than a count.
 - Neighbors can help unlimited depleted sites (ignores the 0.6 budget).
-- Every uncovered site counts as sclerosis; no covered site does.
+- Every uncovered site counts as sclerosis (in the end state; after the lag in
+  the time course); no covered site does.
 - All depletion at once (one-shot) or evenly over generations (time course); no
-  further loss past the target; no spread; no lag.
+  further loss past the target; no spread.
+- The 2-generation sclerosis lag, the `lag − 1` follow-up generations, and
+  clustered loss growing outward as one patch over time (added Nov 28).
 - The two patterns, especially how "clustered" is grown. Any random-vs-clustered
   difference is a model result only.
 
@@ -170,3 +181,63 @@ Suggested by the TA. Code: `timecourse.py`. Random pattern only for now.
   series.** They are separate groups of rats, all killed at day 90 (Methods).
   Compare predicted sclerosis at those depletion levels, not the shape of the
   curve over generations. **[Lit]**
+
+## Revision: sclerosis lag and clustered time course (Nov 28, 2026)
+
+Code: `run_lagged_time_course` in `timecourse.py`; tests in
+`tests/test_lagged_timecourse.py`. The v1 `run_time_course` above is kept
+unchanged as a reference. The one-shot experiment (`experiment.py`) and its CSVs
+are unchanged.
+
+**What changed.** Each generation: (1) lose the next slice of podocytes, (2)
+classify depleted sites as covered or uncovered with the same at-least-half rule,
+then (3, new) apply a lag rule:
+- An uncovered, not-yet-sclerotic site adds 1 to its **streak**; a covered site
+  resets its streak to 0.
+- When the streak reaches `lag` (default **2**), the site becomes **sclerotic**.
+- **Once sclerotic, always sclerotic.** A sclerotic site has no podocyte, so it
+  counts as "not healthy" for its neighbors, exactly like any depleted site.
+  Nothing spreads.
+
+**Four states over time:** healthy, depleted but covered, uncovered / **at risk**
+(not yet sclerotic), and **sclerotic**. In the lagged time course, *predicted
+sclerosis = sclerotic*, not *uncovered*.
+
+**State kept between generations:** the grid (healthy or depleted, as before), a
+streak count per site, and the set of sclerotic sites. Sclerosis is kept out of
+the grid so `coverage.py` and `summarize_grid` are unchanged.
+
+**Labels:**
+- **[Lit]** Lost podocytes are not replaced (p. 957). Podocyte loss came before
+  sclerosis after one injection: loss by day 11, sclerosis by day 45 (p. 962).
+  More injections gave more loss (abstract, p. 957), so progressive injury has
+  biological precedent.
+- **[Assume]** A **generation is a relative simulation step, not a real day.**
+- **[Assume]** The **2-generation lag** is our choice. Kim shows loss before
+  sclerosis, but generations cannot be mapped to days, so no lag length comes
+  from the paper. Getting "sclerosis after loss" out of the model is forced by
+  this rule; it is not validation (see `kim2001.md`, assumption 8).
+- **[Assume]** **Clustered loss over time:** `choose_clustered_sites` picks the
+  whole ordered patch once from the seed, and generations reveal it in order, so
+  the lost area **grows outward as one connected patch** from one start site.
+  Kim et al. never measured the spatial pattern of loss, so this outward growth
+  is not demonstrated by the paper.
+- **[Assume]** After depletion reaches the target, **`lag − 1` follow-up
+  generations** run with **no further podocyte loss**, so sites first uncovered
+  in the last depletion generation can become sclerotic.
+
+**What the lag does and does not do [Result, forced by the rules]:**
+- Healthy neighbors can only be lost, so an uncovered site never becomes covered
+  again. The streak therefore never actually resets in a simulation (the reset
+  rule is tested directly). The lag **only delays** sclerosis:
+  sclerotic(g) = uncovered(g − (lag − 1)).
+- With the follow-up, the **final sclerotic sites are exactly the one-shot
+  model's uncovered sites**, so the random-vs-clustered comparison CSVs remain
+  the end state of the lagged model. `lag = 1` reproduces the v1 time course
+  exactly.
+- Without the follow-up, the last depletion generation would show less sclerosis
+  than the one-shot result, because some sites would still be at risk.
+
+**Example (40×40, d = 0.31, seed 0, 10 generations, lag 2) [Result]:** final
+sclerotic fraction 0.0338 (random) and 0.2719 (clustered), the same as the
+one-shot grids in `results/fig_grids_d0.31_seed0.png`.
