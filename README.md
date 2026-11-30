@@ -1,3 +1,5 @@
+Live app: https://fsgs-podocyte-model-etaeuzzvhhb2gnapppjfzpv.streamlit.app/
+
 # Modeling Podocyte Depletion and Focal Segmental Glomerulosclerosis
 
 02-120 Programming for Scientists, CMU, Fall 2026, final project.
