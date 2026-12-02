@@ -27,7 +27,7 @@ LEVELS = {
     0.53: "0.53 (Kim: 3 injections)",
 }
 DEFAULT_GENERATIONS = 10
-VIDEO_URL = ""  # TODO: add the final video demo link here
+VIDEO_URL = "https://youtu.be/2YjqfZg_J-w"
 
 METRICS = [  # (label, record key)
     ("Depleted", "fraction_depleted"),

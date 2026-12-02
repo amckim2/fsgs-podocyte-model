@@ -5,7 +5,7 @@ Live app: https://fsgs-podocyte-model-etaeuzzvhhb2gnapppjfzpv.streamlit.app/
 02-120 Programming for Scientists, CMU, Fall 2026, final project.
 
 - **Live app:** https://fsgs-podocyte-model-etaeuzzvhhb2gnapppjfzpv.streamlit.app/
-- **Video demo:** _coming soon_
+- **Video demo:** https://youtu.be/2YjqfZg_J-w
 
 ## Scientific question
 

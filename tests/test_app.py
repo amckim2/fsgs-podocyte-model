@@ -101,6 +101,6 @@ def test_lag_1_has_no_follow_up():
     assert at.slider[0].max == 10
 
 
-def test_app_shows_video_placeholder():
+def test_app_shows_video_link():
     at = run_app()
-    assert any("coming soon" in box.value for box in at.info)
+    assert any("https://youtu.be/2YjqfZg_J-w" in md.value for md in at.markdown)
